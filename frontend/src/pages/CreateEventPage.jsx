@@ -32,17 +32,7 @@ export default function CreateEventPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (!isOrganisateur) {
-    return (
-      <div style={{ minHeight: '100vh', background: '#09080b', color: 'white', padding: 24, fontFamily: 'system-ui, sans-serif' }}>
-        <Navbar />
-        <div style={{ maxWidth: 960, margin: '0 auto', background: '#11111a', borderRadius: 24, padding: 32, boxShadow: '0 20px 60px rgba(0,0,0,0.35)' }}>
-          <h1 style={{ marginBottom: 12, fontSize: 32 }}>Accès refusé</h1>
-          <p style={{ color: '#9CA3AF' }}>Seuls les organisateurs peuvent créer un nouvel événement. Vérifiez votre rôle ou reconnectez-vous avec un compte organisateur.</p>
-        </div>
-      </div>
-    );
-  }
+  // Allow navigation for all authenticated users, but show a banner and disable publishing for non-organizers
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -89,8 +79,13 @@ export default function CreateEventPage() {
         <h1 style={{ marginBottom: 12, fontSize: 32 }}>Créer un événement</h1>
         <p style={{ marginBottom: 24, color: '#9CA3AF' }}>Proposez un nouveau rendez-vous à votre communauté.</p>
 
-        {message && <div style={{ marginBottom: 18, color: '#34D399' }}>{message}</div>}
-        {error && <div style={{ marginBottom: 18, color: '#FCA5A5' }}>{error}</div>}
+          {message && <div style={{ marginBottom: 18, color: '#34D399' }}>{message}</div>}
+          {error && <div style={{ marginBottom: 18, color: '#FCA5A5' }}>{error}</div>}
+          {!isOrganisateur && (
+            <div style={{ marginBottom: 18, padding: '12px 14px', borderRadius: 12, background: 'rgba(59,130,246,0.08)', color: '#BFDBFE' }}>
+              Vous n'êtes pas organisateur — vous pouvez préparer un brouillon, mais la publication est réservée aux organisateurs.
+            </div>
+          )}
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 18 }}>
           <div style={{ display: 'grid', gap: 10 }}>
@@ -144,6 +139,7 @@ export default function CreateEventPage() {
                 <option value="publie">Publié</option>
                 <option value="brouillon">Brouillon</option>
                 <option value="annule">Annulé</option>
+                <option value="termine">Terminé</option>
               </select>
             </div>
           </div>
@@ -179,8 +175,8 @@ export default function CreateEventPage() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} style={{ width: 180, padding: '14px 16px', borderRadius: 16, border: 'none', background: '#F5A623', color: '#0D0D1A', fontWeight: 700, cursor: 'pointer' }}>
-            {loading ? 'Création...' : 'Publier l’événement'}
+          <button type="submit" disabled={loading || !isOrganisateur} style={{ width: 220, padding: '14px 16px', borderRadius: 16, border: 'none', background: isOrganisateur ? '#F5A623' : '#9CA3AF', color: '#0D0D1A', fontWeight: 700, cursor: isOrganisateur ? 'pointer' : 'not-allowed' }}>
+            {loading ? 'Création...' : isOrganisateur ? 'Publier l’événement' : 'Publication réservée aux organisateurs'}
           </button>
         </form>
       </div>

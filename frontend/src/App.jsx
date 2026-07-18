@@ -88,9 +88,7 @@ function App() {
           path="/create-evenement"
           element={
             <PrivateRoute>
-              <OrganisateurRoute>
-                <CreateEventPage />
-              </OrganisateurRoute>
+              <CreateEventPage />
             </PrivateRoute>
           }
         />

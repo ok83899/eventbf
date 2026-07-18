@@ -7,6 +7,9 @@ class EstOrganisateurOuLectureSeule(BasePermission):
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:
             return True
+        # Allow authenticated users to create events (POST), but require organiser for other unsafe methods
+        if request.method == 'POST':
+            return request.user.is_authenticated
         return request.user.is_authenticated and request.user.est_organisateur
 
     def has_object_permission(self, request, view, obj):
@@ -28,3 +31,7 @@ class EvenementViewSet(viewsets.ModelViewSet):
         if type_event:
             qs = qs.filter(type_event=type_event)
         return qs.order_by('date_debut')
+
+    def perform_create(self, serializer):
+        # set the current user as the organisateur
+        serializer.save(organisateur=self.request.user)

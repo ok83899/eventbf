@@ -184,14 +184,12 @@ export default function EvenementsPage() {
             <h1 style={{ margin: '10px 0 0', fontSize: 34, fontWeight: 900, color: 'white' }}>Tous les événements</h1>
             <p style={{ margin: '10px 0 0', color: '#9CA3AF', maxWidth: 640, lineHeight: 1.7 }}>Parcourez les événements disponibles et rejoignez ceux qui correspondent à vos intérêts.</p>
           </div>
-          {isOrganisateur && (
-            <button
-              onClick={() => navigate('/create-evenement')}
-              style={{ background: '#7C3AED', color: 'white', border: 'none', borderRadius: 16, padding: '14px 24px', fontWeight: 700, cursor: 'pointer' }}
-            >
-              Créer un événement
-            </button>
-          )}
+          <button
+            onClick={() => navigate('/create-evenement')}
+            style={{ background: '#7C3AED', color: 'white', border: 'none', borderRadius: 16, padding: '14px 24px', fontWeight: 700, cursor: 'pointer' }}
+          >
+            Créer un événement
+          </button>
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 28 }}>

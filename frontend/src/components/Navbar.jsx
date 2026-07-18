@@ -15,7 +15,7 @@ export default function Navbar({ showAuthButtons = false }) {
   const location = useLocation();
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const isOrganisateur = user.role === 'organisateur' || user.role === 'admin';
-  const visibleItems = ITEMS.filter((item) => item.path !== '/create-evenement' || isOrganisateur);
+  const visibleItems = ITEMS; // always show 'Créer' to let users navigate to creation page
 
   return (
     <nav style={{ background: '#ffffff', padding: '0 40px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 100 }}>
