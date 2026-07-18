@@ -1,0 +1,23 @@
+﻿# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+*.sqlite3
+
+# Node
+node_modules/
+dist/
+.cache/
+
+# VS Code
+.vscode/
+
+# Images uploadées
+eventbf/media/
+
+# Divers
+ZZimg/
+__git_probe.ps1

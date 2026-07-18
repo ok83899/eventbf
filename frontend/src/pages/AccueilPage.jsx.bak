@@ -1,0 +1,239 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getEvenements } from '../services/api';
+
+const TYPE_LABELS = {
+  atelier: 'Atelier', conference: 'Conférence',
+  culture: 'Culture', sport: 'Sport', musique: 'Musique',
+};
+
+const TYPE_COLORS = {
+  atelier: '#7C3AED', conference: '#2563EB',
+  culture: '#D97706', sport: '#059669', musique: '#DB2777',
+};
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return {
+    jour: d.toLocaleDateString('fr-FR', { weekday: 'short' }).toUpperCase(),
+    date: d.getDate(),
+    mois: d.toLocaleDateString('fr-FR', { month: 'short' }).toUpperCase(),
+    annee: d.getFullYear(),
+    heure: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+  };
+}
+
+function CarteEvenement({ ev }) {
+  const d = formatDate(ev.date_debut);
+  const couleur = TYPE_COLORS[ev.type_event] || '#7C3AED';
+
+  return (
+    <div style={{ background: '#1A1A2E', borderRadius: 12, overflow: 'hidden', cursor: 'pointer', transition: 'transform 0.2s', display: 'flex', flexDirection: 'column' }}
+      onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
+      onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+    >
+      {/* Image placeholder avec couleur selon type */}
+      <div style={{ height: 180, background: `linear-gradient(135deg, ${couleur}CC, #0D0D1A)`, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 56 }}>
+          {ev.type_event === 'musique' ? '🎵' : ev.type_event === 'sport' ? '⚽' : ev.type_event === 'culture' ? '🎨' : ev.type_event === 'conference' ? '🎤' : '🎓'}
+        </span>
+        {/* Badge type */}
+        <span style={{ position: 'absolute', top: 12, left: 12, background: couleur, color: 'white', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>
+          {TYPE_LABELS[ev.type_event] || ev.type_event}
+        </span>
+        {/* Badge gratuit/payant */}
+        <span style={{ position: 'absolute', top: 12, right: 12, background: ev.est_gratuit ? '#059669' : '#F5A623', color: ev.est_gratuit ? 'white' : '#0D0D1A', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>
+          {ev.est_gratuit ? 'Gratuit' : 'Payant'}
+        </span>
+      </div>
+
+      <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h3 style={{ color: 'white', fontSize: 15, fontWeight: 700, margin: 0, lineHeight: 1.3 }}>
+          {ev.titre}
+        </h3>
+
+        <p style={{ color: '#9CA3AF', fontSize: 12, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          {ev.description}
+        </p>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #374151' }}>
+          {/* Date badge */}
+          <div style={{ background: '#0D0D1A', borderRadius: 8, padding: '6px 10px', textAlign: 'center', minWidth: 52 }}>
+            <div style={{ color: '#F5A623', fontSize: 10, fontWeight: 700 }}>{d.mois}</div>
+            <div style={{ color: 'white', fontSize: 18, fontWeight: 800, lineHeight: 1 }}>{d.date}</div>
+            <div style={{ color: '#9CA3AF', fontSize: 9 }}>{d.annee}</div>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: '#D1D5DB', fontSize: 12, fontWeight: 600 }}>{d.heure}</div>
+            <div style={{ color: '#9CA3AF', fontSize: 11 }}>📍 {ev.lieu}</div>
+            <div style={{ color: '#6B7280', fontSize: 11 }}>{ev.ville}</div>
+          </div>
+          <div style={{ color: '#F5A623', fontSize: 11, fontWeight: 600 }}>
+            {ev.places_restantes} places
+          </div>
+        </div>
+      </div>
+
+      <button style={{ margin: '0 18px 16px', background: '#F5A623', color: '#0D0D1A', border: 'none', borderRadius: 8, padding: '10px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+        Voir l'événement →
+      </button>
+    </div>
+  );
+}
+
+export default function AccueilPage() {
+  const [evenements, setEvenements] = useState([]);
+  const [loading, setLoading]       = useState(true);
+  const [filtre, setFiltre]         = useState('tous');
+  const navigate = useNavigate();
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const isLoggedIn = !!localStorage.getItem('access_token');
+
+  useEffect(() => {
+    getEvenements()
+      .then(res => setEvenements(res.data.results ?? res.data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleLogout = () => { localStorage.clear(); navigate('/login'); };
+
+  const evenementHero = evenements[0];
+  const autresEvenements = evenements.slice(1);
+
+  const filtres = filtre === 'tous' ? autresEvenements : autresEvenements.filter(e => e.type_event === filtre);
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#0D0D1A', fontFamily: 'system-ui, sans-serif' }}>
+      {/* ── NAVBAR ── */}
+      <nav style={{ background: 'white', padding: '0 40px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 100 }}>
+        <span style={{ fontWeight: 800, fontSize: 22, color: '#0D0D1A', letterSpacing: -0.5 }}>EventBF</span>
+        <div style={{ display: 'flex', gap: 32 }}>
+          {['Découvrir', 'La plateforme', 'Contact'].map(l => (
+            <span key={l} style={{ fontSize: 14, color: '#374151', cursor: 'pointer', fontWeight: 500 }}>{l}</span>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {isLoggedIn ? (
+            <>
+              <span style={{ fontSize: 13, color: '#6B7280' }}>👤 {user.prenom} {user.nom}</span>
+              <button onClick={handleLogout} style={{ background: 'transparent', border: '1px solid #D1D5DB', borderRadius: 8, padding: '8px 18px', fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>
+                Déconnexion
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => navigate('/login')} style={{ background: 'transparent', border: '1px solid #D1D5DB', borderRadius: 8, padding: '8px 18px', fontSize: 14, cursor: 'pointer', fontWeight: 600 }}>
+                Devenir organisateur
+              </button>
+              <button onClick={() => navigate('/login')} style={{ background: '#0D0D1A', color: 'white', border: 'none', borderRadius: 8, padding: '10px 24px', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                Connexion
+              </button>
+            </>
+          )}
+        </div>
+      </nav>
+
+      {/* ── HERO ── */}
+      {evenementHero && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', minHeight: 480 }}>
+          {/* Visuel gauche */}
+          <div style={{ background: `linear-gradient(135deg, ${TYPE_COLORS[evenementHero.type_event] || '#7C3AED'}99, #0D0D1A)`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', padding: 48 }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 100, marginBottom: 16 }}>
+                {evenementHero.type_event === 'musique' ? '🎵' : evenementHero.type_event === 'sport' ? '⚽' : evenementHero.type_event === 'culture' ? '🎨' : evenementHero.type_event === 'conference' ? '🎤' : '🎓'}
+              </div>
+              <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 12 }}>
+                Événement vedette
+              </div>
+              <h1 style={{ color: 'white', fontSize: 48, fontWeight: 900, lineHeight: 1.1, margin: 0, textTransform: 'uppercase' }}>
+                {evenementHero.titre}
+              </h1>
+              <div style={{ marginTop: 20, background: 'rgba(0,0,0,0.4)', borderRadius: 10, padding: '14px 20px', display: 'inline-block' }}>
+                <div style={{ color: 'white', fontWeight: 700, fontSize: 15 }}>📍 {evenementHero.lieu}</div>
+                <div style={{ color: '#F5A623', fontWeight: 800, fontSize: 18, marginTop: 4 }}>
+                  {new Date(evenementHero.date_debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Info droite */}
+          <div style={{ background: '#12122A', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '48px 40px' }}>
+            <div style={{ color: '#F5A623', fontSize: 12, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 16 }}>
+              À L'AFFICHE
+            </div>
+            <h2 style={{ color: 'white', fontSize: 28, fontWeight: 800, lineHeight: 1.2, margin: '0 0 12px' }}>
+              {evenementHero.titre}
+            </h2>
+            <p style={{ color: '#9CA3AF', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+              {evenementHero.description}
+            </p>
+            <div style={{ color: '#D1D5DB', fontSize: 14, marginBottom: 8 }}>
+              📍 {evenementHero.lieu}, {evenementHero.ville}
+            </div>
+            <div style={{ color: '#D1D5DB', fontSize: 14, marginBottom: 28 }}>
+              🎟 {evenementHero.places_restantes} places disponibles
+            </div>
+            <button style={{ background: '#F5A623', color: '#0D0D1A', border: 'none', borderRadius: 10, padding: '14px 28px', fontWeight: 700, fontSize: 15, cursor: 'pointer', alignSelf: 'flex-start' }}>
+              Voir l'événement →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── SECTION LISTE ── */}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 24px' }}>
+        <h2 style={{ color: 'white', fontSize: 32, fontWeight: 800, marginBottom: 32 }}>
+          À ne pas manquer.
+        </h2>
+
+        {/* Filtres */}
+        <div style={{ display: 'flex', gap: 10, marginBottom: 32, flexWrap: 'wrap' }}>
+          {['tous', 'atelier', 'conference', 'culture', 'sport', 'musique'].map(t => (
+            <button
+              key={t}
+              onClick={() => setFiltre(t)}
+              style={{
+                padding: '7px 18px', borderRadius: 24,
+                border: filtre === t ? 'none' : '1px solid #374151',
+                background: filtre === t ? '#F5A623' : 'transparent',
+                color: filtre === t ? '#0D0D1A' : '#9CA3AF',
+                fontWeight: filtre === t ? 700 : 500,
+                fontSize: 13, cursor: 'pointer',
+              }}
+            >
+              {t === 'tous' ? 'Tous' : TYPE_LABELS[t]}
+            </button>
+          ))}
+        </div>
+
+        {/* Grille */}
+        {loading ? (
+          <div style={{ textAlign: 'center', color: '#9CA3AF', padding: 80 }}>
+            <div style={{ fontSize: 40, marginBottom: 16 }}>⏳</div>
+            Chargement des événements...
+          </div>
+        ) : filtres.length === 0 ? (
+          <div style={{ textAlign: 'center', color: '#9CA3AF', padding: 80 }}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📭</div>
+            Aucun événement dans cette catégorie.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 24 }}>
+            {filtres.map(ev => <CarteEvenement key={ev.id} ev={ev} />)}
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <footer style={{ background: '#12122A', borderTop: '1px solid #1F2937', padding: '32px 40px', textAlign: 'center' }}>
+        <span style={{ fontWeight: 800, fontSize: 18, color: 'white' }}>EventBF</span>
+        <p style={{ color: '#6B7280', fontSize: 13, marginTop: 8 }}>
+          © 2026 EventBF — Plateforme de gestion d'événements communautaires · Ouagadougou, Burkina Faso
+        </p>
+      </footer>
+    </div>
+  );
+}
